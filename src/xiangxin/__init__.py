@@ -1,10 +1,10 @@
 """象信 AI 官方 Python SDK。 / Official Python SDK for 象信 AI.
 
 象信（xiangxin）是一个"系统一"模型：给定状态（state）与一组带类型的问题
-（Noul 是非题 / Choice 单选题 / Score 打分题），一次前向即返回带校准概率的结构化答案。
+（Noul 是非题 / Choice 单选题 / Score 打分题 / Box 图片定位 / Span 文本提取），一次前向即返回带校准概率的结构化答案。
 
 Xiangxin is a "System One" model: given a state and typed questions
-(Noul / Choice / Score), it returns calibrated, structured answers in one forward pass.
+(Noul / Choice / Score / Box / Span), it returns calibrated, structured answers in one forward pass.
 
 Example::
 
@@ -46,9 +46,19 @@ from .exceptions import (
     UnprocessableEntityError,
     XiangxinError,
 )
+from .media import Asset, asset
 from .retries import RetryPolicy
 from .types import (
     Answer,
+    Box,
+    Span,
+    BoxDict,
+    SpanDict,
+    BoxAnswer,
+    SpanAnswer,
+    BoundingBox,
+    SpanMatch,
+
     Choice,
     ChoiceAnswer,
     ChoiceDict,
@@ -83,6 +93,16 @@ __all__ = [
     "AsyncModels",
     "RawResponse",
     "RetryPolicy",
+    "Box",
+    "Span",
+    "BoxDict",
+    "SpanDict",
+    "BoxAnswer",
+    "SpanAnswer",
+    "BoundingBox",
+    "SpanMatch",
+    "Asset",
+    "asset",
     # questions
     "Noul",
     "Choice",

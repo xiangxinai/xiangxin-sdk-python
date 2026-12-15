@@ -23,7 +23,7 @@ Logging level environment variable (debug/info/warning/error/off), applied once 
 DEFAULT_BASE_URL = "https://api.xiangxinai.cn"
 """默认 API 根地址。 / Default API root URL."""
 
-DEFAULT_MODEL = "xiangxin-latest"
+DEFAULT_MODEL = "xiangxin"
 """默认模型名（别名，始终指向当前版本）。 / Default model name (alias of the current version)."""
 
 DEFAULT_TIMEOUT = 120.0  # 长 state（64k token）+ 多问题的请求可达约 60 秒

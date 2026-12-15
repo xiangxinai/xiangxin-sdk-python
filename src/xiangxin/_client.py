@@ -146,8 +146,8 @@ class XiangxinClient:
         api_key: API 密钥，默认读取 ``XIANGXIN_API_KEY``。 / API key; defaults to ``XIANGXIN_API_KEY``.
         base_url: API 根地址，默认读取 ``XIANGXIN_BASE_URL``，否则 ``https://api.xiangxinai.cn``。
             / API root; defaults to ``XIANGXIN_BASE_URL`` or ``https://api.xiangxinai.cn``.
-        model: 默认模型，默认 ``xiangxin-latest``（可用 ``XIANGXIN_DEFAULT_MODEL`` 覆盖）。
-            / Default model, ``xiangxin-latest`` unless ``XIANGXIN_DEFAULT_MODEL`` is set.
+        model: 默认模型，默认 ``xiangxin``（可用 ``XIANGXIN_DEFAULT_MODEL`` 覆盖）。
+            / Default model, ``xiangxin`` unless ``XIANGXIN_DEFAULT_MODEL`` is set.
         retry: 重试策略，传 ``RetryPolicy(max_retries=0)`` 关闭重试。 / Retry policy.
         timeout: 单次 HTTP 操作超时（秒或 ``httpx.Timeout``），默认 120 秒。
             / Per-operation timeout (seconds or ``httpx.Timeout``), default 120s.
@@ -282,10 +282,11 @@ class XiangxinClient:
         retry: RetryPolicy | None,
         timeout: Timeout | None,
         extra_headers: Mapping[str, str] | None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None,
         response_model: type[Any] | None,
     ) -> RawResponse[Any]:
-        body = build_system_one_body(state, questions, model or self._config.model, extra_body)
+        body = build_system_one_body(state, questions, model or self._config.model, extra_body, assets)
         response = self._request(
             "POST", SYSTEM_ONE_PATH, json_body=body, retry=retry, timeout=timeout, extra_headers=extra_headers
         )
@@ -301,6 +302,7 @@ class XiangxinClient:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: None = None,
     ) -> SystemOneResponse: ...
@@ -315,6 +317,7 @@ class XiangxinClient:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: type[ResponseT],
     ) -> ResponseT: ...
@@ -328,6 +331,7 @@ class XiangxinClient:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: type[Any] | None = None,
     ) -> Any:
@@ -344,6 +348,7 @@ class XiangxinClient:
             retry: 仅本次调用生效的重试策略。 / Retry policy for this call only.
             timeout: 仅本次调用生效的超时。 / Timeout for this call only.
             extra_headers: 附加请求头（不能覆盖鉴权头）。 / Extra headers (auth is protected).
+            assets: 媒体标记与文件的映射。 / Media keyed by reference.
             extra_body: 浅合并到请求体顶层的附加字段。 / Extra top-level body fields, shallow-merged.
             response_model: 自定义 pydantic 响应模型。 / Custom pydantic response model.
 
@@ -364,6 +369,7 @@ class XiangxinClient:
             retry=retry,
             timeout=timeout,
             extra_headers=extra_headers,
+            assets=assets,
             extra_body=extra_body,
             response_model=response_model,
         )
@@ -460,6 +466,7 @@ class XiangxinClientWithRawResponse:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: type[Any] | None = None,
     ) -> RawResponse[Any]:
@@ -471,6 +478,7 @@ class XiangxinClientWithRawResponse:
             retry=retry,
             timeout=timeout,
             extra_headers=extra_headers,
+            assets=assets,
             extra_body=extra_body,
             response_model=response_model,
         )
@@ -607,10 +615,11 @@ class AsyncXiangxinClient:
         retry: RetryPolicy | None,
         timeout: Timeout | None,
         extra_headers: Mapping[str, str] | None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None,
         response_model: type[Any] | None,
     ) -> RawResponse[Any]:
-        body = build_system_one_body(state, questions, model or self._config.model, extra_body)
+        body = build_system_one_body(state, questions, model or self._config.model, extra_body, assets)
         response = await self._request(
             "POST", SYSTEM_ONE_PATH, json_body=body, retry=retry, timeout=timeout, extra_headers=extra_headers
         )
@@ -626,6 +635,7 @@ class AsyncXiangxinClient:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: None = None,
     ) -> SystemOneResponse: ...
@@ -640,6 +650,7 @@ class AsyncXiangxinClient:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: type[ResponseT],
     ) -> ResponseT: ...
@@ -653,6 +664,7 @@ class AsyncXiangxinClient:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: type[Any] | None = None,
     ) -> Any:
@@ -667,6 +679,7 @@ class AsyncXiangxinClient:
             retry=retry,
             timeout=timeout,
             extra_headers=extra_headers,
+            assets=assets,
             extra_body=extra_body,
             response_model=response_model,
         )
@@ -759,6 +772,7 @@ class AsyncXiangxinClientWithRawResponse:
         retry: RetryPolicy | None = None,
         timeout: Timeout | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        assets: Mapping[str, Mapping[str, Any]] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         response_model: type[Any] | None = None,
     ) -> RawResponse[Any]:
@@ -770,6 +784,7 @@ class AsyncXiangxinClientWithRawResponse:
             retry=retry,
             timeout=timeout,
             extra_headers=extra_headers,
+            assets=assets,
             extra_body=extra_body,
             response_model=response_model,
         )

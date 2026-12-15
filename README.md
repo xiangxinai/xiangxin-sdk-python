@@ -2,13 +2,15 @@
 
 `xiangxin-sdk` 是 [象信 AI](https://xiangxinai.cn) 的官方 Python SDK，用于调用系统一模型**象信（xiangxin）**。
 
-象信不生成文本：你给它一段**状态（state）**和一组**带类型的问题**，它一次前向就返回带校准概率的结构化答案。问题有三种原语：
+象信不生成文本：你给它一段**状态（state）**和一组**带类型的问题**，它一次前向就返回带校准概率的结构化答案。问题有五种题型：
 
-| 原语 | 用途 | 答案字段 |
+| 题型 | 用途 | 答案字段 |
 |---|---|---|
 | `Noul` | 是非题 | `.noul`：成立的概率 0–1 |
 | `Choice` | 单选题（≤ 255 个选项） | `.choice`、`.probabilities`、`.confidence` |
 | `Score` | 打分题（2–10 档有序量表） | `.score`（期望分）、`.probabilities`、`.legend`、`.confidence` |
+| `Box` | 图片定位 | `.box`、`.confidence` |
+| `Span` | 文本提取 | `.spans`、`.confidence` |
 
 - 同步 / 异步两套客户端，接口一致
 - 完整类型标注（`py.typed`），基于 pydantic v2 与 httpx
@@ -22,6 +24,31 @@ pip install xiangxin-sdk
 # 或
 uv add xiangxin-sdk
 ```
+
+## 图片定位、文本提取与音视频联合判断
+
+以下示例需要 0.4.0 或更高版本。设置 `XIANGXIN_API_KEY` 并准备示例中的本地文件。Python 的 `asset` 接受路径，也可以传入字节和格式，如 `asset(data, "png")`。
+
+~~~python
+from xiangxin import XiangxinClient, Box, Span, Noul, asset
+
+with XiangxinClient() as client:
+    result = client.system_one(
+        state={"photo": "<pic>", "text": "联系人张伟"},
+        assets={"<pic>": asset("parcel.jpg")},
+        questions={"label": Box(instructions="快递标签"), "names": Span(instructions="人名")},
+    )
+    print(result.boxes["label"].box, result.spans["names"].spans)
+
+    check = client.system_one(
+        state={"clip": "<video>", "call": "<audio>", "listing": "蓝色手机"},
+        assets={"<video>": asset("clip.mp4"), "<audio>": asset("call.wav")},
+        questions={"match": Noul(instructions="画面、客服录音和商品描述中的手机颜色是否一致？")},
+    )
+    print(check.nouls["match"].noul)
+~~~
+
+`asset` 使用 base64 JSON 上传，编码后的整个请求不能超过 32 MiB。更大的请求可参考 [multipart 上传](https://docs.xiangxinai.cn/video#upload)。音频和视频标记只能放在 `state` 值中，含音视频的请求只支持 Choice、Score 和 Noul。视频自带同期声时直接上传视频即可，无需另传同一音轨。
 
 ## 快速开始
 
@@ -59,7 +86,7 @@ print(resp.answers["is_urgent"].noul)          # 0.95
 print(resp.answers["department"].choice)       # "billing"
 print(resp.answers["department"].confidence)   # 0.81
 print(resp.answers["frustration"].score)       # 1.05
-print(resp.usage.input_tokens, resp.model)     # 296 xiangxin-2.0.0
+print(resp.usage.input_tokens, resp.model)     # 296 xiangxin
 ```
 
 也可以按类型分组读取：`resp.nouls`、`resp.choices`、`resp.scores`。
@@ -123,9 +150,9 @@ for m in client.models.list().models:
 
 | 模型 | 说明 |
 |---|---|
-| `xiangxin-latest` | 最新正式版，SDK 默认值 |
+| `xiangxin` | 最新正式版，SDK 默认值 |
 
-响应里的 `resp.model` 是实际使用的版本化 ID，如 `xiangxin-2.0.0`；需要固定版本时可直接传版本化 ID。可在创建客户端时指定 `model=`，或在单次调用时传入 `model=` 覆盖。
+响应的 `model` 字段可能省略。可在创建客户端时指定 `model=`，或在单次调用时传入 `model=` 覆盖。
 
 ## 读取响应头与原始响应
 
@@ -199,7 +226,7 @@ logging.getLogger("xiangxin").setLevel(logging.INFO)
 |---|---|---|
 | `XIANGXIN_API_KEY` | API 密钥（必填） | — |
 | `XIANGXIN_BASE_URL` | API 根地址 | `https://api.xiangxinai.cn` |
-| `XIANGXIN_DEFAULT_MODEL` | 默认模型 | `xiangxin-latest` |
+| `XIANGXIN_DEFAULT_MODEL` | 默认模型 | `xiangxin` |
 | `XIANGXIN_LOG` | 日志级别 | 不设置 |
 
 显式传入的参数优先于环境变量。

@@ -41,7 +41,7 @@ def test_env_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("XIANGXIN_API_KEY", f"  {KEY}\n")
     client = XiangxinClient()
     assert client.base_url == "https://api.xiangxinai.cn"
-    assert client.model == "xiangxin-latest"
+    assert client.model == "xiangxin"
     monkeypatch.setenv("XIANGXIN_BASE_URL", BASE + "/")
     monkeypatch.setenv("XIANGXIN_DEFAULT_MODEL", "xiangxin-2.0.0")
     client = XiangxinClient()
@@ -93,7 +93,7 @@ def test_request_body_shape_with_classes() -> None:
     assert request.headers["user-agent"].startswith("xiangxin-python/")
     assert body_of(route) == {
         "state": "我被重复扣费了两次",
-        "model": "xiangxin-latest",
+        "model": "xiangxin",
         "questions": {
             "is_urgent": {
                 "type": "noul",

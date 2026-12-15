@@ -1,6 +1,6 @@
-"""请求与响应类型：问题（Noul / Choice / Score）、答案、用量与模型列表。
+"""请求与响应类型：问题（Noul / Choice / Score / Box / Span）、答案、用量与模型列表。
 
-Request and response types: questions (Noul / Choice / Score), answers,
+Request and response types: questions (Noul / Choice / Score / Box / Span), answers,
 token usage and the model listing.
 """
 
@@ -19,6 +19,14 @@ from .constants import MODEL_MS_HEADER, REQUEST_ID_HEADER, TOTAL_MS_HEADER
 __all__ = [
     "JSONValue",
     "JSONContent",
+    "Box",
+    "Span",
+    "BoxDict",
+    "SpanDict",
+    "BoxAnswer",
+    "SpanAnswer",
+    "BoundingBox",
+    "SpanMatch",
     # questions
     "NoulCriteria",
     "Noul",
@@ -174,6 +182,30 @@ class Score(_Question):
         return value
 
 
+class Box(_Question):
+    """Locate a target in an image."""
+
+    type: Literal["box"] = "box"
+    instructions: _Content | None = None
+
+
+class Span(_Question):
+    """Find matching text in state."""
+
+    type: Literal["span"] = "span"
+    instructions: _Content
+
+
+class BoxDict(TypedDict):
+    type: Literal["box"]
+    instructions: NotRequired[JSONContent | None]
+
+
+class SpanDict(TypedDict):
+    type: Literal["span"]
+    instructions: JSONContent
+
+
 class NoulDict(TypedDict):
     """以字典形式表达的 Noul 问题。 / A noul question written as a dict."""
 
@@ -198,10 +230,10 @@ class ScoreDict(TypedDict):
     criteria: Sequence[JSONContent]
 
 
-QuestionDict: TypeAlias = Union[NoulDict, ChoiceDict, ScoreDict]
+QuestionDict: TypeAlias = Union[NoulDict, ChoiceDict, ScoreDict, BoxDict, SpanDict]
 """以 ``type`` 键区分的问题字典。 / A question dict discriminated by its ``type`` key."""
 
-Question: TypeAlias = Union[Noul, Choice, Score, QuestionDict]
+Question: TypeAlias = Union[Noul, Choice, Score, Box, Span, QuestionDict]
 """问题对象或问题字典，两者可在同一请求中混用。
 
 A question object or a question dict; both may be mixed in one request.
@@ -230,6 +262,47 @@ class NoulAnswer(BaseModel):
     Probability (0–1) that the statement is true. Near 1 means yes, near 0
     means no, around 0.5 means uncertain.
     """
+
+
+    probabilities: dict[str, float] | None = None
+    confidence: float | None = None
+
+
+class BoundingBox(BaseModel):
+    model_config = _ANSWER_CONFIG
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+class BoxAnswer(BaseModel):
+    model_config = _ANSWER_CONFIG
+
+    type: Literal["box"] = "box"
+    box: BoundingBox
+    confidence: float
+
+
+class SpanMatch(BaseModel):
+    """JSON Pointer path and half-open Unicode code point offsets."""
+
+    model_config = _ANSWER_CONFIG
+
+    path: str
+    start: int
+    end: int
+    text: str
+    confidence: float
+
+
+class SpanAnswer(BaseModel):
+    model_config = _ANSWER_CONFIG
+
+    type: Literal["span"] = "span"
+    spans: list[SpanMatch]
+    confidence: float
 
 
 class ChoiceAnswer(BaseModel):
@@ -268,10 +341,10 @@ class ScoreAnswer(BaseModel):
     """对分数的置信度（0–1），即最高档概率。 / Confidence (0–1): the peak level probability."""
 
 
-Answer: TypeAlias = Annotated[Union[NoulAnswer, ChoiceAnswer, ScoreAnswer], Field(discriminator="type")]
+Answer: TypeAlias = Annotated[Union[NoulAnswer, ChoiceAnswer, ScoreAnswer, BoxAnswer, SpanAnswer], Field(discriminator="type")]
 """按 ``type`` 区分的单个答案。 / A single answer discriminated by ``type``."""
 
-_KNOWN_ANSWER_TYPES = frozenset({"noul", "choice", "score"})
+_KNOWN_ANSWER_TYPES = frozenset({"noul", "choice", "score", "box", "span"})
 
 
 class Usage(BaseModel):
@@ -346,8 +419,8 @@ class SystemOneResponse(XiangxinResponse):
         r.is_urgent.noul
     """
 
-    model: str
-    """实际响应的模型版本，如 ``xiangxin-2.0.0``。 / Resolved model, e.g. ``xiangxin-2.0.0``."""
+    model: str | None = None
+    """实际响应的模型版本（如有）。 / Resolved model version, when available."""
     answers: dict[str, Answer]
     """全部答案，键为问题名。 / All answers keyed by question name."""
     usage: Usage = Field(default_factory=Usage)
@@ -377,9 +450,17 @@ class SystemOneResponse(XiangxinResponse):
                     data[field_name] = kept[field_name]
         return data
 
-    def __getitem__(self, name: str) -> NoulAnswer | ChoiceAnswer | ScoreAnswer:
+    def __getitem__(self, name: str) -> Answer:
         """``resp["x"]`` 等价于 ``resp.answers["x"]``。 / Shorthand for ``resp.answers[name]``."""
         return self.answers[name]
+
+    @property
+    def boxes(self) -> dict[str, BoxAnswer]:
+        return {k: v for k, v in self.answers.items() if isinstance(v, BoxAnswer)}
+
+    @property
+    def spans(self) -> dict[str, SpanAnswer]:
+        return {k: v for k, v in self.answers.items() if isinstance(v, SpanAnswer)}
 
     @property
     def nouls(self) -> dict[str, NoulAnswer]:

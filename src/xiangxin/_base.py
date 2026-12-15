@@ -105,8 +105,8 @@ def serialize_question(name: str, question: Any) -> dict[str, Any]:
             raise XiangxinError(f"{kind} 问题 {name!r} 的 criteria 不能为空 / {kind} question {name!r} needs criteria")
         return data
     raise XiangxinError(
-        f"问题 {name!r} 必须是 Noul/Choice/Score 或字典，得到 {type(question).__name__}"
-        f" / question {name!r} must be Noul/Choice/Score or a dict"
+        f"问题 {name!r} 必须是 Noul/Choice/Score/Box/Span 或字典，得到 {type(question).__name__}"
+        f" / question {name!r} must be Noul/Choice/Score/Box/Span or a dict"
     )
 
 
@@ -115,6 +115,7 @@ def build_system_one_body(
     questions: Mapping[str, Any],
     model: str,
     extra_body: Mapping[str, Any] | None,
+    assets: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if state is None:
         raise XiangxinError("state 不能为 None / state must not be None")
@@ -127,6 +128,10 @@ def build_system_one_body(
     }
     if extra_body:
         body.update(extra_body)
+    if assets is not None:
+        if "assets" in body:
+            raise XiangxinError("Specify assets only once")
+        body["assets"] = {ref: dict(value) for ref, value in assets.items()}
     return body
 
 

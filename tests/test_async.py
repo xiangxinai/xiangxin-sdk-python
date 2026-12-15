@@ -42,7 +42,7 @@ async def test_async_system_one_body_and_parsing() -> None:
             },
         )
     body = json.loads(route.calls.last.request.content)
-    assert body["model"] == "xiangxin-latest"
+    assert body["model"] == "xiangxin"
     assert body["questions"]["department"] == {"type": "choice", "criteria": {"billing": None, "technical": None}}
     assert body["questions"]["is_urgent"] == {"type": "noul", "instructions": "紧急？"}
     assert isinstance(resp, SystemOneResponse)
